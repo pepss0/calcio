@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FC Street Arena - Smooth & Bright Edition</title>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #050510; font-family: 'Segoe UI', sans-serif; user-select: none; }
+        
+        /* --- MENU PRINCIPALE --- */
+        #menu-container {
+            position: absolute; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #0a0a25, #1a0a30);
+            z-index: 100; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; color: white;
+        }
+        h1 { font-size: 50px; text-transform: uppercase; letter-spacing: 4px; margin-bottom: 30px; text-shadow: 0 0 20px #ff00ff; }
+        .menu-section { margin: 15px 0; text-align: center; width: 80%; max-width: 500px; }
+        .menu-section h3 { margin-bottom: 10px; text-transform: uppercase; color: #00ffff; letter-spacing: 1px; }
+        select {
+            width: 100%; padding: 12px; background: rgba(255,255,255,0.1); border: 2px solid #ff00ff;
+            color: white; font-size: 16px; font-weight: bold; border-radius: 8px; outline: none; cursor: pointer;
+            transition: 0.3s;
+        }
+        select:hover { background: rgba(255,255,255,0.2); box-shadow: 0 0 15px rgba(255,0,255,0.5); }
+        option { background: #1a0a30; color: white; }
+        #start-btn {
+            margin-top: 40px; padding: 15px 50px; font-size: 22px; font-weight: bold;
+            text-transform: uppercase; background: linear-gradient(to right, #ff00ff, #00ffff);
+            border: none; border-radius: 30px; color: white; cursor: pointer; letter-spacing: 2px;
+            box-shadow: 0 0 25px #ff00ff; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        #start-btn:hover { transform: scale(1.05); box-shadow: 0 0 35px #00ffff; }
+
+        /* --- GIOCO UI --- */
+        #hud {
+            position: absolute; top: 25px; left: 40px; color: white;
+            background: rgba(20, 20, 45, 0.9); padding: 15px 25px; 
+            border-left: 5px solid #ff00ff; font-size: 18px; z-index: 10; border-radius: 0 10px 10px 0;
+            display: none;
+        }
+        #hud span { font-weight: bold; color: #00ffff; }
+        #hud span.score-val { color: #ff00ff; }
+
+        #power-container {
+            position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+            width: 300px; height: 12px; background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px; overflow: hidden; display: none; z-index: 10; border: 2px solid #fff;
+        }
+        #power-bar { width: 0%; height: 100%; background: linear-gradient(to right, #00ffaa, #ffcc00, #ff0055); }
+
+        #msg-indicator {
+            position: absolute; top: 25%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 45px; font-weight: 900; opacity: 0; z-index: 10; text-align: center;
+            text-transform: uppercase; letter-spacing: 3px; pointer-events: none;
+        }
+        .text-green { color: #00ffaa; text-shadow: 0 0 25px #00ffaa; }
+        .text-red { color: #ff0055; text-shadow: 0 0 25px #ff0055; }
+        .text-neon { color: #ff00ff; text-shadow: 0 0 35px #ff00ff; }
+        .text-amber { color: #ffaa00; text-shadow: 0 0 35px #ffaa00; }
+        .text-cyan { color: #00ffff; text-shadow: 0 0 35px #00ffff; }
+
+        #reticle {
+            position: absolute; width: 35px; height: 35px; border: 3px dashed #ff00ff;
+            border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%); display: none; z-index: 5;
+        }
+
+        #controls-hint {
+            position: absolute; bottom: 75px; left: 50%; transform: translateX(-50%);
+            color: rgba(255,255,255,0.8); font-size: 13px; text-align: center; z-index: 10;
+            background: rgba(0,0,0,0.6); padding: 8px 20px; border-radius: 20px; display: none;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <div id="menu-container">
+        <h1>FC Street Arena</h1>
+        
+        <div class="menu-section">
+            <h3>Seleziona la tua Squadra</h3>
+            <select id="team-select">
+                <option value="0x0066ff">MILANO NEON (Blu Cyber)</option>
+                <option value="0xd32f2f">ROMA FIRE (Rosso Fuoco)</option>
+                <option value="0x00f5ff">NAPOLI WAVE (Azzurro Fluo)</option>
+            </select>
+        </div>
+
+        <div class="menu-section">
+            <h3>Seleziona lo Stadio</h3>
+            <select id="map-select">
+                <option value="cage">GABBIA URBANA (Cemento Luminoso)</option>
+                <option value="cyber">STADIO CYBER (Neon / Grid High-Tech)</option>
+                <option value="desert">ARENA DEL DESERTO (Sabbia Radiante)</option>
+            </select>
+        </div>
+
+        <div class="menu-section">
+            <h3>Seleziona il Tiro Speciale</h3>
+            <select id="shot-select">
+                <option value="dragon">TIRO DEL DRAGO (Onda d'urto & Doppia Elica)</option>
+                <option value="quantum">SILURO QUANTICO (Velocità Luce & Scia Lineare)</option>
+                <option value="inferno">TIRO INFERNALE (Palla Gigante & Pioggia di Fuoco)</option>
+            </select>
+        </div>
+
+        <button id="start-btn" onclick="startGame()">Scendi in campo</button>
+    </div>
+
+    <div id="hud">STREET ARENA — GOL: <span id="score" class="score-val">0</span> | TIRI: <span id="shots">0</span></div>
+    <div id="controls-hint">
+        <b>W, A, S, D:</b> Muoviti | <b>SHIFT (Maiusc):</b> Sprint / Scatto | <b>Muovi Mouse:</b> Ruota Camera/Mira<br>
+        ⚡ <b>[E]:</b> Dribbling Acrobatico | 🔥 <b>[Q]:</b> Attiva TIRO SPECIALE (Mentre carichi col Click SX!)
+    </div>
+    <div id="power-container"><div id="power-bar"></div></div>
+    <div id="msg-indicator">GOAL</div>
+    <div id="reticle"></div>
+
+    <script>
+        // --- SETUP SCENA ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a18);
+        scene.fog = new THREE.FogExp2(0x0a0a18, 0.012);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        // --- SISTEMA LUCI POTENZIATO (STADI PIÙ LUMINOSI) ---
+        const mainLight = new THREE.DirectionalLight(0xffffff, 1.2); mainLight.position.set(20, 50, 20); mainLight.castShadow = true;
+        mainLight.shadow.mapSize.width = 2048; mainLight.shadow.mapSize.height = 2048; scene.add(mainLight);
+
+        const fillLight1 = new THREE.DirectionalLight(0x00ffff, 0.8); fillLight1.position.set(-30, 30, -20); scene.add(fillLight1);
+        const fillLight2 = new THREE.DirectionalLight(0xff00aa, 0.6); fillLight2.position.set(30, 25, -40); scene.add(fillLight2);
+        
+        const spotLight = new THREE.SpotLight(0xffffff, 2.0, 120, Math.PI/3, 0.5, 1);
+        spotLight.position.set(0, 45, 0); spotLight.castShadow = true; scene.add(spotLight);
+        
+        // Luce ambientale nettamente aumentata per eliminare ombre troppo scure
+        const ambientLight = new THREE.AmbientLight(0x333355, 0.9); scene.add(ambientLight);
+
+        // --- VARIABILI DI GIOCO ---
+        let score = 0, shots = 0, gameState = 'menu';
+        let power = 0, powerDir = 1, powerInterval, isSpecial = false;
+        let ballProgress = 0, shotTarget = new THREE.Vector3();
+        let mouseX = 0, cameraAngle = 0;
+        let specialShockwave = null;
+        let sparkParticles = [];
+
+        let selectedTeamColor = 0x0066ff;
+        let selectedMap = 'cage';
+        let selectedSpecialShot = 'dragon';
+
+        const keys = { w: false, a: false, s: false, d: false, shift: false };
+        window.addEventListener('keydown', (e) => { 
+            const k = e.key.toLowerCase();
+            if(k in keys) keys[k] = true;
+            if(e.key === 'Shift') keys.shift = true;
+            if(k === 'e' && gameState === 'playing') triggerDribble();
+            if(k === 'q' && gameState === 'charging') activateSpecialShotEffects();
+        });
+        window.addEventListener('keyup', (e) => { 
+            const k = e.key.toLowerCase();
+            if(k in keys) keys[k] = false;
+            if(e.key === 'Shift') keys.shift = false;
+        });
+
+        // --- COSTRUZIONE TERRENO ---
+        const fieldGeo = new THREE.PlaneGeometry(60, 100);
+        const fieldMat = new THREE.MeshStandardMaterial({ color: 0x22222b, roughness: 0.6, metalness: 0.1 });
+        const field = new THREE.Mesh(fieldGeo, fieldMat); field.rotation.x = -Math.PI / 2; field.receiveShadow = true; scene.add(field);
+
+        // Porta Neon Splendente
+        const goal = new THREE.Group();
+        const postMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+        const pLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 6, 16), postMat); pLeft.position.set(-7, 3, -45);
+        const pRight = pLeft.clone(); pRight.position.x = 7;
+        const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 14.3, 16), postMat); crossbar.rotation.z = Math.PI/2; crossbar.position.set(0, 6, -45);
+        goal.add(pLeft, pRight, crossbar); scene.add(goal);
+
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.35, 32, 32), new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.3}));
+        ball.castShadow = true; scene.add(ball);
+
+        // --- CREAZIONE PERSONAGGI SMUSSATI (STILE CAPSULA / VINYL TOY) ---
+        function createSmoothMannequin(shirtColor) {
+            const group = new THREE.Group();
+            const body = new THREE.Group();
+            
+            // Torso a capsula arrotondata
+            const torsoGeo = new THREE.CylinderGeometry(0.42, 0.35, 1.3, 32);
+            const torsoMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.2, metalness: 0.1 });
+            const torso = new THREE.Mesh(torsoGeo, torsoMat); torso.position.y = 1.75; torso.castShadow = true; torso.receiveShadow = true;
+            
+            // Spalle e testa sferiche/morbide
+            const headGeo = new THREE.SphereGeometry(0.32, 32, 32);
+            const headMat = new THREE.MeshStandardMaterial({ color: 0xffddbb, roughness: 0.4 });
+            const head = new THREE.Mesh(headGeo, headMat); head.position.y = 2.65; head.castShadow = true;
+
+            // Arti arrotondati (Capsule/Cilindri con estremità sferiche)
+            const armGeo = new THREE.CylinderGeometry(0.12, 0.1, 1.0, 16);
+            const armMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.2 });
+            const armL = new THREE.Mesh(armGeo, armMat); armL.position.set(-0.6, 2.1, 0); armL.castShadow = true;
+            const armR = armL.clone(); armR.position.x = 0.6;
+
+            const legGeo = new THREE.CylinderGeometry(0.15, 0.13, 1.1, 16);
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.5 });
+            const legL = new THREE.Mesh(legGeo, legMat); legL.position.set(-0.24, 0.6, 0); legL.castShadow = true;
+            const legR = legL.clone(); legR.position.x = 0.24;
+
+            // Mani e piedi sferici per dare l'effetto smussato cartoon/toy
+            const limbJointGeo = new THREE.SphereGeometry(0.14, 16, 16);
+            const bootL = new THREE.Mesh(limbJointGeo, legMat); bootL.position.y = -0.55; legL.add(bootL);
+            const bootR = bootL.clone(); legR.add(bootR);
+
+            body.add(torso, head, armL, armR); group.add(body, legL, legR);
+            return { group, body, armL, armR, legL, legR, torso };
+        }
+
+        const player = createSmoothMannequin(0x0066ff); player.group.position.set(0, 0, 20); scene.add(player.group);
+        const keeper = createSmoothMannequin(0x00ffaa); keeper.group.position.set(0, 0, -44.5); scene.add(keeper.group);
+
+        const defenders = [];
+        const defPositions = [new THREE.Vector3(-6, 0, 5), new THREE.Vector3(5, 0, -10), new THREE.Vector3(-2, 0, -25)];
+        defPositions.forEach((pos, i) => {
+            const d = createSmoothMannequin(0xff3300); d.group.position.copy(pos); scene.add(d.group);
+            defenders.push({ p: d, dir: i % 2 === 0 ? 1 : -1, speed: 0.07 + (i*0.03) });
+        });
+
+        const ringGeo = new THREE.RingGeometry(0.2, 0.4, 32);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xff00ff, side: THREE.DoubleSide, transparent: true, opacity: 0.8 });
+        specialShockwave = new THREE.Mesh(ringGeo, ringMat); specialShockwave.rotation.x = Math.PI/2; specialShockwave.visible = false; scene.add(specialShockwave);
+
+        const sparkGeo = new THREE.SphereGeometry(0.15, 8, 8);
+        for(let i=0; i<30; i++) {
+            const sp = new THREE.Mesh(sparkGeo, new THREE.MeshBasicMaterial({ color: 0xff00ff, transparent: true, opacity: 0.9 }));
+            sp.visible = false; scene.add(sp); sparkParticles.push(sp);
+        }
+
+        const aimPlane = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ visible: false }));
+        aimPlane.position.set(0, 0, -44.8); scene.add(aimPlane);
+        const raycaster = new THREE.Raycaster();
+
+        // --- AVVIO GIOCO DAL MENU ---
+        function startGame() {
+            selectedTeamColor = parseInt(document.getElementById('team-select').value);
+            selectedMap = document.getElementById('map-select').value;
+            selectedSpecialShot = document.getElementById('shot-select').value;
+
+            player.torso.material.color.setHex(selectedTeamColor);
+            player.armL.material.color.setHex(selectedTeamColor);
+            player.armR.material.color.setHex(selectedTeamColor);
+
+            applyMapSettings(selectedMap);
+
+            let particleColor = 0xff00ff; 
+            if(selectedSpecialShot === 'quantum') particleColor = 0x00ffaa; 
+            if(selectedSpecialShot === 'inferno') particleColor = 0xff3300; 
+            sparkParticles.forEach(p => p.material.color.setHex(particleColor));
+            specialShockwave.material.color.setHex(particleColor);
+
+            document.getElementById('menu-container').style.display = 'none';
+            document.getElementById('hud').style.display = 'block';
+            document.getElementById('controls-hint').style.display = 'block';
+            
+            gameState = 'playing';
+        }
+
+        // --- CONFIGURAZIONE DEGLI STADI (PIÙ LUMINOSI) ---
+        function applyMapSettings(mapType) {
+            if (scene.getObjectByName("environmentExtra")) {
+                scene.remove(scene.getObjectByName("environmentExtra"));
+            }
+            const extraGroup = new THREE.Group();
+            extraGroup.name = "environmentExtra";
+
+            if (mapType === 'cage') {
+                scene.background.setHex(0x1a1a2e);
+                scene.fog.color.setHex(0x1a1a2e);
+                field.material.color.setHex(0x3a3a45); // Cemento chiaro riflettente
+                
+                const cage = new THREE.Mesh(new THREE.BoxGeometry(60, 16, 100), new THREE.MeshStandardMaterial({ color: 0x555577, wireframe: true, opacity: 0.3, transparent: true }));
+                cage.position.y = 8; extraGroup.add(cage);
+            } 
+            else if (mapType === 'cyber') {
+                scene.background.setHex(0x110022);
+                scene.fog.color.setHex(0x110022);
+                field.material.color.setHex(0x1a0a3a);
+                
+                const grid = new THREE.GridHelper(100, 25, 0xff00ff, 0x00ffff);
+                grid.position.y = 0.02; extraGroup.add(grid);
+            } 
+            else if (mapType === 'desert') {
+                scene.background.setHex(0x3a1e05); // Tramonto acceso nel deserto
+                scene.fog.color.setHex(0x3a1e05);
+                field.material.color.setHex(0xe59846); // Sabbia chiara e caldissima
+                
+                for(let i=0; i<18; i++) {
+                    const r = new THREE.Mesh(new THREE.DodecahedronGeometry(2), new THREE.MeshStandardMaterial({color: 0xaf601a, roughness: 0.9}));
+                    r.position.set(Math.random()*80-40, 0.8, Math.random()*120-60);
+                    if(Math.abs(r.position.x) > 15 || Math.abs(r.position.z) > 46) {
+                        r.castShadow = true; r.receiveShadow = true;
+                        extraGroup.add(r);
+                    }
+                }
+            }
+            scene.add(extraGroup);
+        }
+
+        // --- INTERAZIONI MOUSE ---
+        window.addEventListener('mousemove', (e) => {
+            if (gameState === 'menu') return;
+            mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+            cameraAngle = -mouseX * 0.6;
+
+            if (gameState === 'playing' || gameState === 'charging') {
+                document.getElementById('reticle').style.display = 'block';
+                document.getElementById('reticle').style.left = e.clientX + 'px';
+                document.getElementById('reticle').style.top = e.clientY + 'px';
+
+                const mouse2D = new THREE.Vector2(mouseX, -(e.clientY / window.innerHeight) * 2 + 1);
+                raycaster.setFromCamera(mouse2D, camera);
+                const intersects = raycaster.intersectObject(aimPlane);
+                if (intersects.length > 0) {
+                    shotTarget.copy(intersects[0].point);
+                    if(shotTarget.y < 0.2) shotTarget.y = 0.2;
+                }
+            }
+        });
+
+        window.addEventListener('mousedown', () => {
+            if (gameState !== 'playing') return;
+            gameState = 'charging'; power = 0; isSpecial = false;
+            document.getElementById('power-container').style.display = 'block';
+            powerInterval = setInterval(() => {
+                power += 3 * powerDir;
+                if (power >= 100 || power <= 0) powerDir *= -1;
+                document.getElementById('power-bar').style.width = power + '%';
+            }, 15);
+        });
+
+        window.addEventListener('mouseup', () => {
+            if (gameState !== 'charging') return;
+            clearInterval(powerInterval);
+            document.getElementById('power-container').style.display = 'none';
+            document.getElementById('reticle').style.display = 'none';
+
+            if (power > 85 && !isSpecial) {
+                shotTarget.y += (power - 85) * 0.2; shotTarget.x += (Math.random() - 0.5) * 6;
+            }
+
+            gameState = 'ball-flying'; ballProgress = 0;
+            shots++; document.getElementById('shots').textContent = shots;
+            
+            if(isSpecial && selectedSpecialShot === 'dragon') {
+                specialShockwave.position.set(player.group.position.x, 0.1, player.group.position.z - 0.5);
+                specialShockwave.scale.set(1, 1, 1); specialShockwave.visible = true;
+            }
+        });
+
+        function triggerDribble() {
+            if (player.isDribbling) return;
+            player.isDribbling = true; player.dribbleTimer = 0;
+        }
+
+        function activateSpecialShotEffects() {
+            if(isSpecial) return;
+            isSpecial = true;
+            if(selectedSpecialShot === 'dragon') ball.material.color.setHex(0xff00ff);
+            if(selectedSpecialShot === 'quantum') { ball.material.color.setHex(0x00ffaa); ball.scale.set(0.6, 0.6, 0.6); } 
+            if(selectedSpecialShot === 'inferno') { ball.material.color.setHex(0xff3300); ball.scale.set(2.5, 2.5, 2.5); } 
+        }
+
+        // --- GAME LOOP LOGICA CORE ---
+        function updateGame() {
+            if (gameState === 'menu') return;
+            
+            const isSprint = keys.shift;
+            const moveSpeed = isSprint ? 0.44 : 0.22;
+            const animationSpeedMod = isSprint ? 2.0 : 1.0;
+            const time = Date.now() * 0.012 * animationSpeedMod;
+
+            if (gameState === 'playing' || gameState === 'charging') {
+                let mx = 0, mz = 0;
+                if (keys.w) mz -= moveSpeed; if (keys.s) mz += moveSpeed;
+                if (keys.a) mx -= moveSpeed; if (keys.d) mx += moveSpeed;
+
+                player.group.position.x += mx; player.group.position.z += mz;
+                player.group.position.x = THREE.MathUtils.clamp(player.group.position.x, -28, 28);
+                player.group.position.z = THREE.MathUtils.clamp(player.group.position.z, -42, 45);
+
+                if (mx !== 0 || mz !== 0) {
+                    player.group.rotation.y = Math.atan2(-mx, -mz);
+                    player.legL.rotation.x = Math.sin(time) * 0.75; player.legR.rotation.x = -Math.sin(time) * 0.75;
+                    player.armL.rotation.x = -Math.sin(time) * 0.5; player.armR.rotation.x = Math.sin(time) * 0.5;
+                    player.body.rotation.x = isSprint ? 0.35 : 0.15; 
+                } else {
+                    player.legL.rotation.x = player.legR.rotation.x = player.armL.rotation.x = player.armR.rotation.x = player.body.rotation.x = 0;
+                }
+
+                if (player.isDribbling) {
+                    player.group.rotation.y += 0.6; player.dribbleTimer += 0.06;
+                    if (player.dribbleTimer >= 1) player.isDribbling = false;
+                }
+
+                ball.position.set(player.group.position.x, 0.35 * ball.scale.y, player.group.position.z - 0.8);
+
+                const viewRadius = 9;
+                camera.position.x = player.group.position.x + Math.sin(cameraAngle) * viewRadius;
+                camera.position.z = player.group.position.z + Math.cos(cameraAngle) * viewRadius;
+                camera.position.y = 4.2;
+                camera.lookAt(player.group.position.x, 1.2, player.group.position.z - 6);
+            }
+
+            // AI Difensori
+            defenders.forEach(d => {
+                d.p.group.position.x += d.speed * d.dir;
+                if (Math.abs(d.p.group.position.x) > 14) d.dir *= -1;
+                d.p.group.rotation.y = d.dir > 0 ? Math.PI/2 : -Math.PI/2;
+                d.p.legL.rotation.x = Math.sin(Date.now() * 0.012 * 1.3) * 0.6; d.p.legR.rotation.x = -Math.sin(Date.now() * 0.012 * 1.3) * 0.6;
+
+                if (gameState === 'playing' && player.group.position.distanceTo(d.p.group.position) < 1.5) {
+                    if (!player.isDribbling) {
+                        gameState = 'resetting';
+                        showFeedback("❌ CONTRASTATO FISICAMENTE!", "text-red");
+                        setTimeout(resetScene, 1800);
+                    }
+                }
+            });
+
+            // Traiettoria tiro e Portiere Predittivo
+            if (gameState === 'ball-flying') {
+                let currentShotSpeed = 0.032; 
+                if(isSpecial) {
+                    if(selectedSpecialShot === 'dragon') currentShotSpeed = 0.06;   
+                    if(selectedSpecialShot === 'quantum') currentShotSpeed = 0.12; 
+                    if(selectedSpecialShot === 'inferno') currentShotSpeed = 0.022; 
+                }
+                ballProgress += currentShotSpeed;
+
+                const startBallPos = new THREE.Vector3(player.group.position.x, 0.35, player.group.position.z - 0.8);
+                ball.position.lerpVectors(startBallPos, shotTarget, ballProgress);
+                
+                let parabolaHeight = selectedSpecialShot === 'quantum' && isSpecial ? 0.3 : 3.8;
+                ball.position.y += Math.sin(ballProgress * Math.PI) * parabolaHeight;
+
+                player.legR.rotation.x = -1.3; player.body.rotation.x = -0.3;
+
+                // AI Portiere
+                const targetPredittivoX = THREE.MathUtils.clamp(shotTarget.x, -6.8, 6.8);
+                const targetPredittivoY = THREE.MathUtils.clamp(shotTarget.y, 0, 5.5);
+                keeper.group.position.x = THREE.MathUtils.lerp(0, targetPredittivoX, ballProgress * 1.2);
+                if (Math.abs(shotTarget.x) < 7 && ballProgress > 0.1) {
+                    keeper.group.position.y = THREE.MathUtils.lerp(0, targetPredittivoY, ballProgress * 1.1);
+                    keeper.group.rotation.z = shotTarget.x > 0 ? -0.9 : 0.9;
+                }
+
+                // Scie Particellari Speciali
+                if (isSpecial) {
+                    if (selectedSpecialShot === 'dragon' && specialShockwave.visible) {
+                        specialShockwave.scale.x += 0.4; specialShockwave.scale.y += 0.4;
+                        specialShockwave.material.opacity -= 0.04;
+                        if(specialShockwave.material.opacity <= 0) specialShockwave.visible = false;
+                    }
+
+                    sparkParticles.forEach((sp, idx) => {
+                        const delay = idx * 0.03;
+                        const currentProgress = ballProgress - delay;
+                        
+                        if (currentProgress > 0 && currentProgress < 1) {
+                            sp.visible = true;
+                            sp.position.lerpVectors(startBallPos, shotTarget, currentProgress);
+                            
+                            if(selectedSpecialShot === 'dragon') {
+                                sp.position.y += Math.sin(currentProgress * Math.PI) * parabolaHeight;
+                                const sideOffset = Math.sin(currentProgress * 25 + idx) * 0.6;
+                                sp.position.x += sideOffset;
+                            }
+                            else if(selectedSpecialShot === 'quantum') {
+                                sp.position.y += 0; 
+                            }
+                            else if(selectedSpecialShot === 'inferno') {
+                                sp.position.y += Math.sin(currentProgress * Math.PI) * parabolaHeight - (delay * 0.8);
+                            }
+                        } else { sp.visible = false; }
+                    });
+                }
+
+                // Risoluzione dell'azione
+                if (ballProgress >= 1) {
+                    gameState = 'resetting';
+                    sparkParticles.forEach(sp => sp.visible = false);
+
+                    const finalDistanceToKeeper = ball.position.distanceTo(new THREE.Vector3(keeper.group.position.x, keeper.group.position.y + 1, keeper.group.position.z));
+                    
+                    let hitboxPortiere = 2.8; 
+                    if (isSpecial) {
+                        if (selectedSpecialShot === 'dragon') hitboxPortiere = 1.1;  
+                        if (selectedSpecialShot === 'quantum') hitboxPortiere = 0.8; 
+                        if (selectedSpecialShot === 'inferno') hitboxPortiere = 0.4; 
+                    }
+
+                    let parataRiuscita = (finalDistanceToKeeper < hitboxPortiere);
+                    let isGoal = (Math.abs(shotTarget.x) < 6.8 && shotTarget.y < 5.8);
+
+                    if (isGoal && !parataRiuscita) {
+                        score++; document.getElementById('score').textContent = score;
+                        if(selectedSpecialShot === 'dragon' && isSpecial) showFeedback("🔥 TIRO DEL DRAGO DI DISTRUZIONE!", "text-neon");
+                        else if(selectedSpecialShot === 'quantum' && isSpecial) showFeedback("⚡ SILURO QUANTICO IMPERCETTIBILE!", "text-cyan");
+                        else if(selectedSpecialShot === 'inferno' && isSpecial) showFeedback("☄️ IMPATTO INFERNALE DEVASTANTE!", "text-amber");
+                        else showFeedback("⚽ GOLAZO!", "text-green");
+                    } else if (isGoal && parataRiuscita) {
+                        showFeedback("🧤 REAZIONE FULMINEA DELLA I.A.!", "text-red");
+                    } else {
+                        showFeedback("❌ FUORI!", "text-red");
+                    }
+                    setTimeout(resetScene, 2500);
+                }
+            }
+        }
+
+        function showFeedback(txt, cls) {
+            const el = document.getElementById('msg-indicator');
+            el.textContent = txt; el.className = cls; el.style.opacity = 1;
+        }
+
+        function resetScene() {
+            document.getElementById('msg-indicator').style.opacity = 0;
+            player.group.position.set(0, 0, 20); player.group.rotation.set(0,0,0);
+            player.body.rotation.set(0,0,0); player.legR.rotation.set(0,0,0);
+            keeper.group.position.set(0, 0, -44.5); keeper.group.rotation.set(0,0,0); keeper.group.position.y = 0;
+            ball.scale.set(1,1,1); ball.material.color.setHex(0xffffff);
+            isSpecial = false; specialShockwave.visible = false; specialShockwave.material.opacity = 0.8;
+            gameState = 'playing';
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function gameLoop() { requestAnimationFrame(gameLoop); updateGame(); renderer.render(scene, camera); }
+        gameLoop();
+    </script>
+</body>
+</html>
